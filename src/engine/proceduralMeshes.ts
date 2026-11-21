@@ -4,6 +4,7 @@
 // Tower base, Laser, Cannon, Cryo, Railgun, Bit-Crawler, Worm, Trojan and OMEGA-0 follow the team's concept art.
 
 import * as THREE from 'three';
+import { hasModel, instantiateModel } from './modelLibrary';
 import { ENEMY_PRESETS, EnemyType, TOWER_PRESETS, TowerType } from '../game/constants';
 import { createBlinnPhongCrystalMaterial } from './shaders';
 
@@ -514,6 +515,13 @@ export function buildTowerRig(type: TowerType): TowerRig {
     spinNode = orbGroup;
 
     muzzleLocal = new THREE.Vector3(0, 1.46, 0);
+  } else if (hasModel('farm')) {
+    // Quantum Farm dari model GLB tim: vault berisi kristal hijau dan koin emas
+    const fit = new THREE.Box3(new THREE.Vector3(-0.47, 0, -0.47), new THREE.Vector3(0.47, 1.1, 0.47));
+    const model = instantiateModel('farm', fit, 'width', 1);
+    turretHead.add(model);
+    const top = new THREE.Box3().setFromObject(model).max.y;
+    muzzleLocal = new THREE.Vector3(0, top + 0.2, 0);
   } else {
     // Quantum Data Farm: Hexagonal server vault + floating spinning emerald data prism & orbiting cubes
     const vault = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.44, 6), matHullMid);
@@ -570,6 +578,14 @@ export function buildTowerRig(type: TowerType): TowerRig {
     hitMesh,
   };
 }
+
+// Pengali ukuran model GLB terhadap ukuran model prosedural yang digantikannya
+const ENEMY_MODEL_SIZE: Partial<Record<EnemyType, number>> = {
+  bit_crawler: 1,
+  worm_swarm: 1,
+  packet_wisp: 1,
+  aegis_dreadnought: 1,
+};
 
 export interface EnemyRig {
   root: THREE.Group;
@@ -935,6 +951,18 @@ export function buildEnemyRig(type: EnemyType, shadowTex: THREE.Texture): EnemyR
     part(bodyGroup, new THREE.BoxGeometry(0.022, 0.06, 0.02), matMatteBlack, 0, 1.61, 0.442, 0, 0, 0, false);
 
     hpBarY = 3.25;
+  }
+
+  // Model GLB dari tim menggantikan bentuk prosedural bila sudah dimuat.
+  // Ukurannya mengikuti kotak model prosedural supaya hitbox, HP bar, dan efek tetap pas.
+  if (hasModel(type)) {
+    bodyGroup.updateMatrixWorld(true);
+    const fit = new THREE.Box3().setFromObject(bodyGroup);
+    bodyGroup.clear();
+    flashMaterials.length = 0;
+    crownOrWings = undefined;
+    secondaryRing = undefined;
+    bodyGroup.add(instantiateModel(type, fit, 'maxDim', ENEMY_MODEL_SIZE[type] ?? 1, flashMaterials));
   }
 
   // Ice encasement shown while slowed: a frost patch spreading on the ground and a ring of ice

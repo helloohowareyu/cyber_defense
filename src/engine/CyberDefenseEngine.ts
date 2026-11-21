@@ -72,6 +72,7 @@ import {
   EnemyRig,
   TowerRig,
 } from './proceduralMeshes';
+import { preloadModels } from './modelLibrary';
 import {
   createContactShadowTexture,
   createLaserBeamMaterial,
@@ -437,6 +438,10 @@ export class CyberDefenseEngine {
     this.onHudUpdate = callbacks.onHudUpdate;
     this.onFloatText = callbacks.onFloatText;
     this.onMatchEnd = callbacks.onMatchEnd;
+
+    // Mulai muat model GLB sejak menu utama; musuh/menara yang muncul sebelum selesai
+    // memakai model prosedural dulu
+    void preloadModels();
 
     this.isSoftwareGl = detectSoftwareWebGL();
     this.shadowsEnabled = !this.isSoftwareGl;
